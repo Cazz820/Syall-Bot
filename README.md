@@ -7,7 +7,7 @@
 Needs Python 3.10 or newer (tested on 3.13).
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/sylla-bot.git
+git clone https://github.com/Cazz820/sylla-bot.git
 cd sylla-bot
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
