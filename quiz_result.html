@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, bar, label_tag with context %}
+{% block title %}Quiz results · {{ cls.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow">{{ cls.name }} · {{ attempt.kind|capitalize }} quiz</p>
+  <h1>You scored {{ attempt.score|round|int }}%</h1>
+  {% if ready is not none %}
+  <p class="lead">Readiness for {{ exam.title if exam else 'this class' }} is now <strong>{{ ready|round|int }}%</strong>{% if ready_before is not none %} (was {{ ready_before|round|int }}% at your previous quiz){% endif %}.</p>
+  {% endif %}
+</header>
+
+<section class="grid2">
+  <div class="card">
+    <h2>Gap report</h2>
+    {% for g in report %}
+      <div>
+        <div class="row"><span>{{ g.name }}</span><span>{{ label_tag(g.label) }}{% if g.mastery is not none %} · {{ g.mastery }}%{% endif %}</span></div>
+        {{ bar(g.mastery) }}
+        {% if g.before is not none and g.mastery is not none and g.before != g.mastery %}
+          <div class="muted">Previously {{ g.before }}%: {{ 'up' if g.mastery > g.before else 'down' }} {{ (g.mastery - g.before)|abs }} points</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <div class="row">
+      <form method="post" action="{{ url_for('web.plan_build', class_id=cls.id) }}">{{ csrf() }}<button class="btn" type="submit">Build my study plan</button></form>
+      <form method="post" action="{{ url_for('web.quiz_start', class_id=cls.id) }}">{{ csrf() }}<button class="btn ghost" type="submit" name="kind" value="practice">Practice weak topics</button></form>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Your answers</h2>
+    {% for r in review %}
+      <details>
+        <summary>{{ r.topic_name }}: {{ r.prompt }}</summary>
+        {% if r.kind == 'mcq' %}
+          <p>You chose: <strong>{{ r.choices[r.chosen_index] if r.chosen_index >= 0 else 'Not sure yet' }}</strong><br>
+          Correct answer: <strong>{{ r.choices[r.answer_index] }}</strong></p>
+          {% if r.explanation %}<p class="muted">{{ r.explanation }}</p>{% endif %}
+        {% else %}
+          <p>You rated yourself: <strong>{{ r.choices[r.chosen_index] if r.chosen_index >= 0 else 'Not sure yet' }}</strong></p>
+        {% endif %}
+      </details>
+    {% endfor %}
+  </div>
+</section>
+
+{% if passages %}
+<section class="card">
+  <h2>Go over this</h2>
+  <p class="muted">Passages from your own class material for the topics that still look weak.</p>
+  {% for p in passages %}
+    <details>
+      <summary>{{ p.name }}</summary>
+      {% for fname, text in p.parts %}<p class="muted" style="margin-bottom: 2px">{{ fname }}</p><div style="white-space: pre-wrap">{{ text }}</div>{% endfor %}
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

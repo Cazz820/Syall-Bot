@@ -1,0 +1,36 @@
+FIN 301: Corporate Finance
+Fall 2026
+Instructor: Prof. Dana Whitfield
+Email: dwhitfield@example.edu
+
+Course Description
+This course teaches how companies decide which projects to fund and how to value them. Students build skills in valuation, risk analysis and capital budgeting.
+
+Learning Objectives
+- Calculate the present and future value of cash flows
+- Price bonds and explain how interest rates affect them
+- Evaluate projects using NPV and IRR
+
+Required Materials
+- Textbook: Fundamentals of Corporate Finance (12th edition)
+- Financial calculator (required for exams)
+- Excel for the valuation lab
+
+Course Schedule
+Week 1 (Sep 8): Time value of money
+Week 2 (Sep 15): Bond pricing
+Week 3 (Sep 22): Risk and return
+Week 4 (Sep 29): Capital budgeting; Cost of capital
+Week 5 (Oct 6): Midterm review
+Week 6 (Oct 13): No class - fall break
+
+Grading
+Problem sets 20%, Midterm 30%, Valuation lab 20%, Final 30%.
+Partial credit is given when you show your work. Late work is not accepted.
+
+Important Dates
+Problem Set 3 due Oct 12
+Midterm Exam 1 - Oct 20
+Valuation Lab due Nov 17
+Final Exam: Dec 15
+Quiz 1 on 9/29

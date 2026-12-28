@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Welcome · Sylla-bot{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Welcome to Sylla-bot</h1>
+  <p class="lead">A two-minute walkthrough. Step {{ step }} of {{ steps|length }}: {{ steps[step - 1] }}.</p>
+  <ol class="tour-dots" aria-label="Tutorial progress">
+    {% for name in steps %}
+      <li class="{{ 'on' if loop.index == step }} {{ 'past' if loop.index < step }}" {% if loop.index == step %}aria-current="step"{% endif %}>
+        <a href="{{ url_for('web.welcome', step=loop.index) }}">{{ loop.index }}<span class="sr"> {{ name }}</span></a>
+      </li>
+    {% endfor %}
+  </ol>
+</header>
+
+{% if step == 1 %}
+<section class="card">
+  <h2>What Sylla-bot does</h2>
+  <p>It turns a class syllabus into a study coach, so you always know what is due and what to study next.</p>
+  <ul class="tour-list">
+    <li><strong>Reads your syllabus.</strong> Pulls out due dates, topics, grading and the professor.</li>
+    <li><strong>Quizzes you.</strong> Short questions show which topics are solid and which are gaps.</li>
+    <li><strong>Plans your study time.</strong> A day-by-day plan, with a bar showing how ready you are for the next exam.</li>
+    <li><strong>Keeps a folder for each class</strong> with a grade calculator for the grade you want.</li>
+    <li><strong>Professor mode</strong> gives feedback on your work in the style your professor grades.</li>
+  </ul>
+  <p class="muted">Everything works without AI, using simpler rules. AI makes the questions and feedback better, and Step 4 shows how to turn it on.</p>
+</section>
+
+{% elif step == 2 %}
+<section class="card">
+  <h2>Add your syllabus</h2>
+  <p>Start with one class. You can add the others later.</p>
+  <ol class="tour-list">
+    <li>Go to the <strong>Dashboard</strong> and press <strong>Upload syllabus</strong>.</li>
+    <li>Choose your file. PDF, Word, PowerPoint, Excel, OpenDocument, CSV, web page, RTF and plain text all work, up to 15 MB.</li>
+    <li>Check the details Sylla-bot found, such as the professor, due dates and topics, and fix anything that looks off.</li>
+  </ol>
+  <p class="muted">Scanned pages are pictures, not text. If a scan gives an error, paste the text into a .txt file instead.</p>
+</section>
+
+{% elif step == 3 %}
+<section class="card">
+  <h2>Study with it</h2>
+  <p>Once a class exists, use the menu on the left in this order:</p>
+  <ol class="tour-list">
+    <li><strong>Class breakdown:</strong> see everything found in your syllabus.</li>
+    <li><strong>Quizzes:</strong> take the starter quiz. Your answers mark each topic as Solid, Brush up or Gap.</li>
+    <li><strong>Study plan:</strong> get a plan built around your gaps, with a "% ready for the next exam" bar.</li>
+    <li><strong>Grades:</strong> enter your scores and see what you need on the rest to reach your goal grade.</li>
+    <li><strong>Settings:</strong> choose reminders, study days, session length and colors.</li>
+  </ol>
+  <p class="muted">Retake quizzes any time. Your readiness bar updates as you improve.</p>
+</section>
+
+{% elif step == 4 %}
+<section class="card">
+  <h2>Turn on AI <span class="pill">optional</span></h2>
+  <p><strong>Why it matters:</strong> AI writes better quiz questions, reads messy syllabi more accurately, and powers professor-mode feedback. Pick one option below. You only need one.</p>
+  <p>
+    <strong>Status:</strong>
+    {% if ai_provider %}<span class="tag solid">On: {{ ai_provider }}</span>{% else %}<span class="tag untested">Off. Using simpler built-in rules.</span>{% endif %}
+  </p>
+  <form method="post" action="{{ url_for('web.welcome_test_ai') }}">{{ csrf() }}
+    <button class="btn small ghost" type="submit">Test the connection</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Option A: Claude (an API key)</h2>
+  <p>Best quality. It is a paid service, billed by use, and a study session costs very little. Your syllabus text is sent to Anthropic when you use it.</p>
+  <ol class="tour-list">
+    <li>Create an account at the Anthropic Console (console.anthropic.com) and make an <strong>API key</strong>. An API key is a long password that lets a program use your account.</li>
+    <li>In the Sylla-bot folder, copy <code>.env.example</code> to a new file named <code>.env</code>.</li>
+    <li>Open <code>.env</code> in any text editor and fill in this line, with your key after the equals sign:
+      <pre class="code">ANTHROPIC_API_KEY=your-key-here</pre></li>
+    <li>Save, then stop and restart Sylla-bot. Come back here and press <strong>Test the connection</strong>.</li>
+  </ol>
+  <p class="muted">Never share your key or post <code>.env</code> online. It is already excluded from GitHub uploads.</p>
+</section>
+
+<section class="card">
+  <h2>Option B: Ollama (free, runs on your computer)</h2>
+  <p>Ollama runs an AI model on your own machine. It is free and nothing leaves your computer, but it needs a reasonably modern computer, is slower, and smaller models make more mistakes than Claude.</p>
+  <ol class="tour-list">
+    <li>Download and install Ollama from ollama.com, then open it so it is running.</li>
+    <li>In a terminal (Command Prompt or PowerShell on Windows), download a model. This one is a good starting size:
+      <pre class="code">ollama pull llama3.1:8b</pre></li>
+    <li>In your <code>.env</code> file, add:
+      <pre class="code">OLLAMA_MODEL=llama3.1:8b</pre></li>
+    <li>Save, restart Sylla-bot, and press <strong>Test the connection</strong>.</li>
+  </ol>
+  <p class="muted">If you set both options, Claude is used. Ollama is expected at <code>http://localhost:11434</code>; change <code>OLLAMA_URL</code> in <code>.env</code> only if yours is elsewhere. Don't want AI at all? Skip this step.</p>
+</section>
+
+{% elif step == 5 %}
+<section class="card">
+  <h2>Your data and safety</h2>
+  <ul class="tour-list">
+    <li><strong>Everything stays on this computer</strong> in the <code>data</code> folder. There are no accounts.</li>
+    <li><strong>Text is sent out only if you add Claude.</strong> With Ollama or no AI, nothing leaves your machine.</li>
+    <li><strong>Keep it private.</strong> Sylla-bot has no login, so start it with the default address (127.0.0.1) so only this computer can open it.</li>
+    <li><strong>Protect your keys.</strong> Keep passwords in <code>.env</code> and never upload that file anywhere.</li>
+  </ul>
+  <p class="muted">You can replay this walkthrough any time from Settings.</p>
+</section>
+{% endif %}
+
+<div class="tour-nav">
+  {% if step > 1 %}<a class="btn ghost" href="{{ url_for('web.welcome', step=step - 1) }}">Back</a>{% endif %}
+  {% if step < steps|length %}
+    <a class="btn" href="{{ url_for('web.welcome', step=step + 1) }}">Next</a>
+  {% else %}
+    <form method="post" action="{{ url_for('web.welcome_done') }}" style="display: contents">{{ csrf() }}<button class="btn" type="submit">Start using Sylla-bot</button></form>
+  {% endif %}
+  {% if step < steps|length %}
+    <form method="post" action="{{ url_for('web.welcome_done') }}" style="display: contents">{{ csrf() }}<button class="btn ghost" type="submit">Skip tutorial</button></form>
+  {% endif %}
+</div>
+{% endblock %}

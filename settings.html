@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Settings · Sylla-bot{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Settings</h1>
+  <p class="lead">Reminders, account and study preferences</p>
+</header>
+
+{% if not channels %}<div class="flash error">Add an email address (or a phone number with text consent) to start getting reminders.</div>{% endif %}
+{% if channels and not email_live and 'email' in channels %}<div class="flash ok">No email server is configured, so email reminders are saved to the outbox below instead of being sent. See the README to connect one.</div>{% endif %}
+{% if 'sms' in channels and not sms_live %}<div class="flash ok">No text service is configured, so texts are saved to the outbox below instead of being sent.</div>{% endif %}
+
+<form method="post" action="{{ url_for('web.save_settings') }}" class="grid2" aria-label="Reminder and study settings">
+  {{ csrf() }}
+  <section class="card" aria-labelledby="rem-h">
+    <h2 id="rem-h">Reminders</h2>
+    <label>Email<input type="email" name="email" value="{{ s.email }}" autocomplete="email"></label>
+    <label>Phone (optional, for texts)<input type="tel" name="phone" value="{{ s.phone }}" autocomplete="tel" placeholder="+15551230123"></label>
+    <label class="inline"><input type="checkbox" name="sms_opt_in" {{ 'checked' if s.sms_opt_in == '1' }}> I agree to get text messages from Sylla-bot (reply STOP to opt out)</label>
+    <label class="inline"><input type="checkbox" name="remind_due" {{ 'checked' if s.remind_due == '1' }}> Assignment and exam due dates</label>
+    <label class="inline"><input type="checkbox" name="remind_sessions" {{ 'checked' if s.remind_sessions == '1' }}> Study session reminders</label>
+    <label class="inline"><input type="checkbox" name="remind_nudges" {{ 'checked' if s.remind_nudges == '1' }}> Progress nudges (for example, halfway to ready)</label>
+    <div class="form-inline">
+      <label>Quiet from (hour, 0-23)<input type="number" name="quiet_start" min="0" max="23" value="{{ s.quiet_start }}" style="width: 100px"></label>
+      <label>Until (hour)<input type="number" name="quiet_end" min="0" max="23" value="{{ s.quiet_end }}" style="width: 100px"></label>
+    </div>
+    <label>Time zone<input type="text" name="timezone" value="{{ s.timezone }}" placeholder="America/New_York"></label>
+  </section>
+
+  <section class="card" aria-labelledby="acct-h">
+    <h2 id="acct-h">Account and study preferences</h2>
+    <label>Name<input type="text" name="display_name" maxlength="80" value="{{ s.display_name }}" placeholder="Student Name" autocomplete="name"></label>
+    <label>Daily study time (minutes)<input type="number" name="minutes_per_day" min="15" max="480" step="5" value="{{ s.minutes_per_day }}" style="width: 140px"></label>
+    <label>Study session length (minutes)<input type="number" name="session_minutes" min="15" max="120" step="5" value="{{ s.session_minutes }}" style="width: 140px"></label>
+    <fieldset style="border: 0; padding: 0; margin: 0"><legend class="muted" style="font-weight: 600">Days you can study</legend>
+      <div class="form-inline">
+        {% for d, name in [('0','Mon'),('1','Tue'),('2','Wed'),('3','Thu'),('4','Fri'),('5','Sat'),('6','Sun')] %}
+          <label class="inline"><input type="checkbox" name="study_days" value="{{ d }}" {{ 'checked' if d in s.study_days.split(',') }}> {{ name }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="muted" style="margin: 0">Change these, then rebuild a plan from the Study plan page to use them.</p>
+    <div><button class="btn" type="submit">Save settings</button></div>
+  </section>
+</form>
+
+<section class="grid2">
+  <form method="post" action="{{ url_for('web.save_theme') }}" class="card" id="appearance" aria-labelledby="theme-h">
+    {{ csrf() }}
+    <h2 id="theme-h">Color scheme</h2>
+    <p class="muted" style="margin: 0">Pick the look you want across every screen.</p>
+    <div class="swatches" role="radiogroup" aria-labelledby="theme-h">
+      {% for key, label, dark, light in themes %}
+        <label class="swatch">
+          <input type="radio" name="theme" value="{{ key }}" {{ 'checked' if key == theme }}>
+          <span class="dot" style="background: linear-gradient(135deg, {{ dark }} 50%, {{ light }} 50%)"></span>
+          {{ label }}{% if key == theme %} (current){% endif %}
+        </label>
+      {% endfor %}
+    </div>
+    <div><button class="btn" type="submit">Apply color scheme</button></div>
+  </form>
+
+  <section class="card" aria-labelledby="tour-h">
+    <h2 id="tour-h">Tutorial and AI setup</h2>
+    <p class="muted">Replay the walkthrough, including how to connect Claude or Ollama.</p>
+    <div><a class="btn ghost" href="{{ url_for('web.welcome') }}">Replay tutorial</a></div>
+  </section>
+
+  <form method="post" action="{{ url_for('web.report_bug') }}" class="card" id="bug" aria-labelledby="bug-h">
+    {{ csrf() }}
+    <h2 id="bug-h">Report a bug</h2>
+    <p class="muted" style="margin: 0">Something broken or confusing? Write it down. Reports are saved on this computer in <code>bug_reports.jsonl</code> inside the data folder.</p>
+    <label>What kind of problem is it?
+      <select name="kind">{% for k in bug_kinds %}<option>{{ k }}</option>{% endfor %}</select>
+    </label>
+    <label>What happened?<textarea name="message" rows="5" maxlength="2000" required placeholder="For example: the quiz score did not update after I retook it."></textarea></label>
+    <label class="inline"><input type="checkbox" name="include_page" checked> Note which page I was on</label>
+    <div><button class="btn" type="submit">Send report</button></div>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="ai-h">
+  <h2 id="ai-h">Smart features (AI)</h2>
+  {% if ai_on %}
+    <p style="margin: 0"><strong>On.</strong> Written quizzes, flexible syllabus reading and professor-style grading are available.</p>
+  {% else %}
+    <p style="margin: 0"><strong>Off.</strong> Everything works without a key: syllabi are read with simple rules, and quizzes are self-ratings. To unlock written quizzes, better syllabus reading and practice grading, connect Open Notebook or add a key (see the README).</p>
+  {% endif %}
+  <h3 style="margin: 16px 0 4px">Open Notebook (optional)</h3>
+  {% if not nb_configured %}
+    <p class="muted" style="margin: 0">Not connected. This is a separate free program that can answer questions about your syllabi. Set <code>OPEN_NOTEBOOK_URL</code> to connect it (see the README).</p>
+  {% elif nb_online %}
+    <p style="margin: 0"><strong>Connected.</strong> Use "Ask about this class" in the sidebar.</p>
+  {% else %}
+    <p style="margin: 0"><strong>Set up but not reachable.</strong> Start Open Notebook, then reload this page.</p>
+  {% endif %}
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <div class="row"><h2>Coming up</h2>
+      <form method="post" action="{{ url_for('web.reminders_run') }}">{{ csrf() }}<button class="btn small ghost" type="submit">Check now</button></form>
+    </div>
+    <p class="muted">The bot checks every minute while the app is running.</p>
+    {% for r in pending %}
+      <div class="list-row"><span>{{ r.kind }} · {{ r.channel }}{% if r.class_name %} · {{ r.class_name }}{% endif %}</span><strong>{{ r.send_at|nice_ts }}</strong></div>
+    {% else %}<p class="muted">Nothing scheduled yet.</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <h2>Sent and outbox</h2>
+    <p class="muted">"Outbox" means it was written here but not delivered because email or texting is not connected yet.</p>
+    {% for r in outbox %}
+      <article class="list-row" style="align-items: flex-start">
+        <span><strong>{{ r.subject or r.kind }}</strong> <span class="pill">{{ r.status }}</span> <span class="pill">{{ r.channel }}</span><br><span class="muted">{{ r.body }}{% if r.error %} · {{ r.error }}{% endif %}</span></span>
+        <span class="muted">{{ r.sent_at|nice_ts }}</span>
+      </article>
+    {% else %}<p class="muted">Nothing yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

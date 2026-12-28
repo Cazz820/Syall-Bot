@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, bar with context %}
+{% block title %}Quiz · {{ cls.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow">{{ cls.name }} · {{ attempt.kind|capitalize }} quiz · Question {{ done + 1 }} of {{ total }}</p>
+  <h1>{{ 'How well do you know this?' if q.kind == 'self' else 'Quick check' }}</h1>
+</header>
+<section class="card" style="max-width: 720px">
+  {{ bar((done / total * 100) if total else 0) }}
+  <p class="muted">Topic: {{ topic }}</p>
+  <form method="post" style="display: flex; flex-direction: column; gap: 12px">
+    {{ csrf() }}
+    <input type="hidden" name="question_id" value="{{ q.id }}">
+    <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px">
+      <legend class="quiz-q">{{ q.prompt }}</legend>
+      {% for c in q.choices %}
+        <label class="choice"><input type="radio" name="choice" value="{{ loop.index0 }}" required> {{ c }}</label>
+      {% endfor %}
+      <label class="choice"><input type="radio" name="choice" value="-1" required> I'm not sure yet</label>
+    </fieldset>
+    <div><button class="btn" type="submit">{{ 'Next question' if done + 1 < total else 'Finish quiz' }}</button></div>
+  </form>
+</section>
+{% endblock %}

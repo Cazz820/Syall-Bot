@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, bar with context %}
+{% block title %}Grades · {{ cls.name }} · Sylla-bot{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow">{{ cls.name }}</p>
+  <h1>Your grade goal</h1>
+  <p class="lead">Pick the grade you want. Enter the scores you have so far and Sylla-bot works out what you need on everything that is left.</p>
+</header>
+
+<section class="grid2">
+  <div class="card">
+    <h2>Goal</h2>
+    <form method="post" action="{{ url_for('web.grades_goal', class_id=cls.id) }}" class="form-inline">
+      {{ csrf() }}
+      <label>Letter grade
+        <select name="goal">
+          <option value="">Choose…</option>
+          {% for letter, cutoff in letters %}<option value="{{ letter }}" {{ 'selected' if grade.goal and grade.goal|round|int == cutoff }}>{{ letter }} (at least {{ cutoff }}%)</option>{% endfor %}
+        </select>
+      </label>
+      <label>Or a number<input type="number" name="custom_goal" min="1" max="100" step="0.1" placeholder="e.g. 91" style="width: 110px"></label>
+      <button class="btn small" type="submit">Set goal</button>
+      {% if grade.goal %}<button class="btn small ghost" type="submit" name="action" value="clear">Clear</button>{% endif %}
+    </form>
+    <p class="muted">Letter cut-offs are common ones. Your professor may use different ones, so type your own number if you know it.</p>
+  </div>
+
+  <div class="card">
+    <h2>Where you stand</h2>
+    {% if not grade.has_data %}
+      <p class="muted">Add your grading categories below to begin.</p>
+    {% else %}
+      <div class="row">
+        <span class="pct big">{% if grade.current is not none %}{{ grade.current }}%{% else %}–{% endif %}</span>
+        <span>{% if grade.current is not none %}<strong>{{ grade.current_letter }}</strong> on the {{ grade.graded_weight|round(1) }}% graded so far{% else %}No grades entered yet{% endif %}</span>
+      </div>
+      {{ bar(grade.current, big=True) }}
+      {% if grade.status == 'reachable' %}
+        <p>To reach <strong>{{ grade.goal_letter }} ({{ grade.goal|round|int }}%)</strong> you need an average of <strong>{{ grade.needed_avg }}%</strong> across the remaining {{ grade.pending_count }} item{{ '' if grade.pending_count == 1 else 's' }}, which are worth {{ grade.remaining_weight|round(1) }}% of the grade.</p>
+      {% elif grade.status == 'secured' %}
+        <p>You have already locked in your goal, even if the rest came in at 0%.</p>
+      {% elif grade.status == 'out_of_reach' %}
+        <p>Your goal is out of reach now. Even with 100% on everything left, you would finish with <strong>{{ grade.best_possible }}% ({{ grade.best_letter }})</strong>. Try a lower goal to see what that would take.</p>
+      {% elif grade.status == 'met' %}
+        <p>Everything is graded. Final grade: <strong>{{ grade.final }}%</strong>. Goal met.</p>
+      {% elif grade.status == 'missed' %}
+        <p>Everything is graded. Final grade: <strong>{{ grade.final }}%</strong>, short of your goal.</p>
+      {% else %}
+        <p class="muted">Set a goal on the left to see what you need.</p>
+      {% endif %}
+      <p class="muted">Range still possible: {{ grade.worst_possible }}% to {{ grade.best_possible }}%.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Your grades and what you need</h2>
+  {% if not grade.rows %}
+    <p class="muted">No graded items yet. Add categories below, then add the dated items on the Breakdown page.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('web.grades_scores', class_id=cls.id) }}">
+    {{ csrf() }}
+    <table>
+      <thead><tr><th>Item</th><th>Counts toward</th><th>Worth</th><th>Your score (%)</th><th>Needed</th></tr></thead>
+      <tbody>
+      {% for r in grade.rows %}
+        <tr>
+          <td>{{ r.title }}{% if r.due_date %}<br><span class="muted">{{ r.due_date|nice_date }}</span>{% else %}<br><span class="muted">No date yet. Add it on the Breakdown page.</span>{% endif %}</td>
+          <td>
+            {% if r.event_id %}
+            <select name="cat_{{ r.event_id }}" aria-label="Category for {{ r.title }}">
+              {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if c.id == r.category_id }}>{{ c.name }}</option>{% endfor %}
+            </select>
+            {% else %}{{ r.category }}{% endif %}
+          </td>
+          <td>{{ r.weight|round(1) }}%</td>
+          <td>{% if r.event_id %}<input type="number" name="score_{{ r.event_id }}" value="{{ '' if r.score is none else r.score|round(1) }}" min="0" max="150" step="0.1" style="width: 90px" aria-label="Score for {{ r.title }}">{% else %}<span class="muted">–</span>{% endif %}</td>
+          <td>
+            {% if r.score is not none %}<span class="muted">graded</span>
+            {% elif r.needed is not none %}<strong>{{ r.needed|round(1) }}%</strong>{% if r.needed_note %} <span class="muted">({{ r.needed_note }})</span>{% endif %}
+            {% else %}<span class="muted">set a goal</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="row" style="margin-top: 12px">
+      <button class="btn" type="submit">Save grades</button>
+      <span class="muted">Leave a box empty if it is not graded yet. The “Needed” column shows what each item must be if the other open items go like your current average.</span>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Grading categories from the syllabus</h2>
+  <p class="muted">Check these against your syllabus. The weights should add up to 100%{% if grade.has_data and (grade.total_weight|round(1)) != 100 %}; they now add up to <strong>{{ grade.total_weight|round(1) }}%</strong>, so results are scaled to match{% endif %}.</p>
+  {% for c in cats %}
+  <form method="post" action="{{ url_for('web.grades_categories', class_id=cls.id) }}" class="form-inline" style="border-top: 1px solid #EDEBE5; padding-top: 10px">
+    {{ csrf() }}<input type="hidden" name="cat_id" value="{{ c.id }}">
+    <label style="flex: 1 1 220px">Category<input type="text" name="name" value="{{ c.name }}" maxlength="60"></label>
+    <label>Weight (%)<input type="number" name="weight" value="{{ c.weight|round(1) }}" min="1" max="100" step="0.5" style="width: 100px"></label>
+    <button class="btn small ghost" type="submit" name="action" value="save">Save</button>
+    <button class="btn small danger" type="submit" name="action" value="delete">Remove</button>
+  </form>
+  {% else %}<p class="muted">None found.</p>{% endfor %}
+  <form method="post" action="{{ url_for('web.grades_categories', class_id=cls.id) }}" class="form-inline">
+    {{ csrf() }}
+    <label style="flex: 1 1 220px">Add a category<input type="text" name="name" placeholder="Participation" maxlength="60" required></label>
+    <label>Weight (%)<input type="number" name="weight" min="1" max="100" step="0.5" style="width: 100px" required></label>
+    <button class="btn small" type="submit" name="action" value="add">Add</button>
+  </form>
+</section>
+{% endblock %}

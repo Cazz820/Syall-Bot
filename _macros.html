@@ -1,0 +1,43 @@
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro bar(pct, big=False) %}
+  {% set v = pct if pct is not none else 0 %}
+  <div class="bar {{ 'big' if big }} {{ 'bad' if v < 50 else ('warn' if v < 80 else '') }}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ v|round|int }}">
+    <span style="width: {{ v }}%"></span>
+  </div>
+{% endmacro %}
+
+{% macro label_tag(label) %}
+  <span class="tag {{ {'Solid': 'solid', 'Brush up': 'brush', 'Gap': 'gap'}.get(label, 'untested') }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro grade_card(grade, cls) %}
+<section class="card">
+  <div class="row">
+    <h2>Grade goal</h2>
+    <a class="btn small ghost" href="{{ url_for('web.grades_page', class_id=cls.id) }}">Open grades</a>
+  </div>
+  {% if not grade.has_data %}
+    <p class="muted">No grading weights were found in the syllabus. Add them on the Grades page to unlock this.</p>
+  {% else %}
+    <div class="row">
+      <span>Current grade: <strong>{% if grade.current is not none %}{{ grade.current }}% ({{ grade.current_letter }}){% else %}no grades entered yet{% endif %}</strong></span>
+      <span>Goal: <strong>{% if grade.goal %}{{ grade.goal_letter }} ({{ grade.goal|round|int }}%){% else %}not set{% endif %}</strong></span>
+    </div>
+    {{ bar(grade.current) }}
+    {% if grade.status == 'reachable' %}
+      <p>Average <strong>{{ grade.needed_avg }}%</strong> on the rest of the class to reach your goal.</p>
+    {% elif grade.status == 'secured' %}
+      <p>You have already locked in your goal. Keep going.</p>
+    {% elif grade.status == 'out_of_reach' %}
+      <p>Your goal is out of reach now. The best you can still finish with is <strong>{{ grade.best_possible }}%</strong> ({{ grade.best_letter }}).</p>
+    {% elif grade.status == 'met' %}
+      <p>All graded. Final grade {{ grade.final }}%: goal met.</p>
+    {% elif grade.status == 'missed' %}
+      <p>All graded. Final grade {{ grade.final }}%, short of your goal.</p>
+    {% else %}
+      <p class="muted">Set a goal grade to see what you need.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endmacro %}

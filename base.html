@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sylla-bot{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Josefin+Sans:wght@100..700&family=Fascinate&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% set nav_cls = cls if (cls is defined and cls) else (nav_classes[0] if nav_classes else none) %}
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <a class="brand" href="{{ url_for('web.dashboard') }}">Sylla-<b>b</b>ot</a>
+    <div class="nav">
+      <a href="{{ url_for('web.dashboard') }}" class="{{ 'on' if page == 'dashboard' }}">Dashboard</a>
+      {% if nav_cls %}
+        <a href="{{ url_for('web.class_page', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'class' }}">Class breakdown</a>
+        <a href="{{ url_for('web.quiz_home', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'quiz' }}">Quizzes</a>
+        <a href="{{ url_for('web.plan_page', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'plan' }}">Study plan</a>
+        <a href="{{ url_for('web.grades_page', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'grades' }}">Grades</a>
+        <a href="{{ url_for('web.professor_page', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'professor' }}">Professor mode</a>
+        <a href="{{ url_for('web.ask_page', class_id=nav_cls.id) }}" class="{{ 'on' if page == 'ask' }}">Ask about this class</a>
+      {% else %}
+        {% for label in ['Class breakdown', 'Quizzes', 'Study plan', 'Grades', 'Professor mode', 'Ask about this class'] %}
+          <a href="{{ url_for('web.dashboard') }}" title="Upload a syllabus first">{{ label }}</a>
+        {% endfor %}
+      {% endif %}
+      <a href="{{ url_for('web.reminders_page') }}" class="{{ 'on' if page == 'settings' }}">Settings</a>
+    </div>
+    <div>
+      <p class="eyebrow">Class folders</p>
+      <div class="nav folders">
+        {% for c in nav_classes %}
+          <a href="{{ url_for('web.class_page', class_id=c.id) }}" class="{{ 'on' if cls is defined and cls and cls.id == c.id }}">{{ c.name }}</a>
+        {% else %}
+          <span class="muted">None yet. Upload a syllabus to start.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </nav>
+  <main class="main" id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

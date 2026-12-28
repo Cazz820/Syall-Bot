@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Professor mode · {{ cls.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow">{{ cls.name }}{% if cls.professor %} · {{ cls.professor }}{% endif %}</p>
+  <h1>Get feedback the way your professor gives it</h1>
+  <p class="lead">The bot follows the rubric and writing style from the materials you upload. It is a practice tool: scores are estimates, and it will not write your assignment for you.</p>
+</header>
+
+<section class="grid2">
+  <div class="card">
+    <h2>1. Teach it your professor's style</h2>
+    <p class="muted">Uses the syllabus plus anything you add here. Review sites are never searched; paste text yourself if you want it included (it is treated as low-reliability opinion).</p>
+    {% for kind, items in sources.items() %}
+      <div class="list-row"><span>{{ doc_kinds[kind] }}</span><strong>{{ items|length }} file{{ '' if items|length == 1 else 's' }}</strong></div>
+    {% endfor %}
+    <details>
+      <summary>Add a rubric, professor writing, or pasted reviews</summary>
+      <form method="post" action="{{ url_for('web.add_document', class_id=cls.id) }}" enctype="multipart/form-data" class="form-inline" style="margin-top: 10px">
+        {{ csrf() }}
+        <input type="hidden" name="next" value="{{ url_for('web.professor_page', class_id=cls.id) }}">
+        <label>What is it?<select name="kind">{% for k, v in doc_kinds.items() if k != 'syllabus' %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        <label>File<input type="file" name="file" accept="{{ accept_types }}"></label>
+        <label style="flex: 1 1 280px">Or paste text<textarea name="text"></textarea></label>
+        <button class="btn small" type="submit">Add</button>
+      </form>
+    </details>
+    <form method="post" action="{{ url_for('web.professor_profile', class_id=cls.id) }}">{{ csrf() }}<button class="btn" type="submit">{{ 'Update style profile' if profile else 'Build style profile' }}</button></form>
+    {% if profile %}
+      <div class="note">Tone: {{ profile.tone }}
+Strictness: {{ profile.strictness }} of 5
+Detail: {{ profile.detail_level }}
+{% if profile.feedback_format %}Format: {{ profile.feedback_format }}
+{% endif %}Built with {{ 'AI' if profile._method == 'ai' else 'simple rules' }} from: {{ profile.used|join(', ') }}</div>
+      <h3>Rubric the bot will use</h3>
+      {% for r in profile.rubric %}<div class="list-row"><span>{{ r.criterion }}</span><strong>{{ r.points|round|int }} pts</strong></div>
+      {% else %}<p class="muted">No rubric found, so practice grading will use a generic one (understanding, accuracy, clarity). Upload your real rubric for better feedback.</p>{% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>2. Submit practice work</h2>
+    <form method="post" action="{{ url_for('web.professor_grade', class_id=cls.id) }}" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 12px">
+      {{ csrf() }}
+      <label>Title<input type="text" name="title" maxlength="120" placeholder="Problem Set 3"></label>
+      <label>File (PDF, Word, PowerPoint or text)<input type="file" name="file" accept="{{ accept_types }}"></label>
+      <label>Or paste your answer<textarea name="text"></textarea></label>
+      <div><button class="btn" type="submit">Get feedback</button></div>
+    </form>
+    <p class="muted">Check your school's rules on AI tools before using this for graded work.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Feedback history</h2>
+  {% for f in feedback %}
+    <article style="border-top: 1px solid #EDEBE5; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div class="row">
+        <h3>{{ f.title }} <span class="muted">· {{ f.created_at|nice_ts }}</span></h3>
+        {% if f.score is not none %}<span class="pct" style="font-size: 24px">{{ f.score|round(1) }} / {{ f.max_score|round|int }}</span>{% else %}<span class="pill">not graded</span>{% endif %}
+      </div>
+      {% for r in f.rubric %}
+        <div class="list-row"><span>{{ r.criterion }}{% if r.comment %}<br><span class="muted">{{ r.comment }}</span>{% endif %}</span>
+          <strong>{% if r.points_awarded is not none %}{{ r.points_awarded|round(1) }} / {{ r.points_possible|round|int }}{% else %}{{ r.points_possible|round|int }} pts{% endif %}</strong></div>
+      {% endfor %}
+      <div class="note">{{ f.comments }}</div>
+      <div class="muted">Practice estimate written in the style of your uploaded materials. Always confirm with the real grading rubric.</div>
+    </article>
+  {% else %}
+    <p class="muted">No feedback yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

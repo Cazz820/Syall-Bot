@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, bar, label_tag with context %}
+{% block title %}Quizzes · {{ cls.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Find out what you already know</h1>
+  <p class="lead">A quiz checks each topic, then labels it Solid, Brush up, or Gap. Retake one any time to see your progress.</p>
+</header>
+
+<section class="grid2">
+  <div class="card">
+    <h2>Start a quiz</h2>
+    {% if topic_count == 0 %}
+      <p class="muted">This class has no topics yet. <a href="{{ url_for('web.class_page', class_id=cls.id) }}">Add some</a> first.</p>
+    {% else %}
+      <form method="post" action="{{ url_for('web.quiz_start', class_id=cls.id) }}" class="form-inline">
+        {{ csrf() }}
+        <button class="btn" type="submit" name="kind" value="starter">Starter quiz (all topics)</button>
+        <button class="btn ghost" type="submit" name="kind" value="practice">Practice quiz (weak topics)</button>
+      </form>
+      {% if not ai_on %}<p class="muted">Without an AI key, quizzes are self-ratings: you say how well you know each topic. Add ANTHROPIC_API_KEY for written questions.</p>{% endif %}
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Where you stand now</h2>
+    {% for g in gaps %}
+      <div>
+        <div class="row"><span>{{ g.name }}</span><span>{{ label_tag(g.label) }}{% if g.mastery is not none %} · {{ g.mastery }}%{% endif %}</span></div>
+        {{ bar(g.mastery) }}
+      </div>
+    {% else %}<p class="muted">No topics yet.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Quiz history</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>When</th><th>Type</th><th>Quiz score</th><th>Readiness after</th></tr></thead>
+    <tbody>
+    {% for h in history|reverse %}
+      <tr><td>{{ h.finished_at|nice_ts }}</td><td>{{ h.kind }}</td><td>{{ h.quiz_score|round|int }}%</td><td>{{ (h.readiness|round|int ~ '%') if h.readiness is not none else '' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No quizzes taken yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, bar with context %}
+{% block title %}Dashboard · Sylla-bot{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1 style="font-size: 44px">Your semester</h1>
+  <p class="lead">Each class keeps its own syllabus, dates, quizzes, plan and graded work in one folder.</p>
+</header>
+
+<section class="grid2">
+  <div class="card hero" aria-labelledby="up-h">
+    <h2 id="up-h">Coming up</h2>
+    {% for u in upcoming %}
+      <div class="list-row">
+        <span>{{ u.ev.title }} <span class="muted">({{ u.class }})</span></span>
+        <span class="due {{ u.ev.due_date|due_tone }}">{{ u.ev.due_date|nice_date }} · {{ u.ev.due_date|days_until }}</span>
+      </div>
+    {% else %}
+      <p class="muted">Nothing scheduled. Upload a syllabus to fill this in.</p>
+    {% endfor %}
+    <p class="muted" style="margin: 0; font-size: 13px">Dates turn from yellow to orange to red as the deadline gets closer. Red means due within 3 days.</p>
+  </div>
+
+  <div class="card" aria-labelledby="today-h" style="justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 id="today-h">Today's study session</h2>
+      {% if todays %}
+        {% for s in todays %}
+          <p style="margin: 0; font-size: 18px">Study <strong>{{ s.title }}</strong> for {{ s.class_name }}.</p>
+          <form method="post" action="{{ url_for('web.session_done', session_id=s.id) }}">{{ csrf() }}<button class="btn small ghost" type="submit">Mark done</button></form>
+        {% endfor %}
+      {% else %}
+        <p style="margin: 0; font-size: 18px" class="muted">No session today. Build a plan from the Study plan page.</p>
+      {% endif %}
+    </div>
+    <div class="btn-row">
+      {% set go = todays[0].class_id if todays else (first_class.id if first_class else none) %}
+      {% if go %}<a class="btn big" href="{{ url_for('web.plan_page', class_id=go) }}">Start session ({{ session_len|length_label }})</a>
+      {% else %}<span class="btn big" aria-disabled="true" style="opacity: .5">Start session ({{ session_len|length_label }})</span>{% endif %}
+      <form method="post" action="{{ url_for('web.upload_syllabus') }}" enctype="multipart/form-data" style="display: contents">
+        {{ csrf() }}
+        <input class="sr" id="syllabus-file" type="file" name="file" accept="{{ accept_types }}" required data-autosubmit>
+        <label class="btn big light" for="syllabus-file" style="font-weight: 700; font-size: 22px">Upload syllabus</label>
+      </form>
+    </div>
+    <p class="muted" style="margin: 0; text-align: center; font-size: 13px">PDF, Word, PowerPoint, Excel or text. The class name is read from the syllabus.</p>
+  </div>
+</section>
+
+{% if cards %}
+<section class="grid3" aria-label="Classes">
+  {% for c in cards %}
+  <article class="card">
+    <div class="muted">{{ c.cls.professor or 'Professor not found' }}{% if c.cls.term %} · {{ c.cls.term }}{% endif %}</div>
+    <h2><a href="{{ url_for('web.class_page', class_id=c.cls.id) }}" style="color: inherit; text-decoration: none">{{ c.cls.name }}</a></h2>
+    {% if c.next %}<div>Next: <strong>{{ c.next.title }}</strong> {{ c.next.due_date|days_until }}</div>{% else %}<div class="muted">No upcoming dates</div>{% endif %}
+    {% if c.ready is not none and c.tested %}
+      <div>
+        <div class="row muted"><span>Ready for {{ c.exam.title if c.exam else 'this class' }}</span><strong class="pct">{{ c.ready|round|int }}%</strong></div>
+        {{ bar(c.ready) }}
+      </div>
+      {% if c.gaps %}<div class="tag brush">Gap: {{ c.gaps|join(', ') }}</div>{% endif %}
+    {% else %}
+      <div class="muted">Not tested yet. Take the starter quiz to see where you stand.</div>
+    {% endif %}
+    <div class="row">
+      <a class="btn small ghost" href="{{ url_for('web.quiz_home', class_id=c.cls.id) }}">Quiz</a>
+      <a class="btn small ghost" href="{{ url_for('web.plan_page', class_id=c.cls.id) }}">Study plan</a>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="recent-h">
+  <div class="row"><h2 id="recent-h">Recently reviewed</h2><span class="muted">Your last four study sessions, quizzes and practice feedback</span></div>
+  {% if recent %}
+  <div class="scroll">
+    <table>
+      <thead><tr><th>What you reviewed</th><th>Class</th><th>Type</th><th>When</th><th>Result</th><th><span class="sr">Open</span></th></tr></thead>
+      <tbody>
+      {% for r in recent %}
+        <tr>
+          <td><strong>{{ r.what }}</strong></td><td>{{ r.class }}</td><td>{{ r.type }}</td><td>{{ r.when|nice_date }}</td>
+          <td><span class="tag {{ r.tone }}">{{ r.result }}</span></td>
+          <td><a href="{{ url_for('web.' ~ r.link ~ ('_page' if r.link in ('plan', 'professor') else '_home'), class_id=r.class_id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">Nothing yet. Finish a study session or take a quiz and it shows up here.</p>
+  {% endif %}
+</section>
+{% endblock %}
